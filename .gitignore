@@ -1,0 +1,20 @@
+# Lokale Werkzeuge, Caches und Build-Ergebnisse
+/.local/
+/.pi/.cache/
+target/
+.venv/
+__pycache__/
+*.retry
+
+# Lokale Konfiguration und Zugangsdaten
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.jks
+*.keystore
+/platform/ansible/inventory/*
+!/platform/ansible/inventory/example.yml
+/platform/ansible/**/secrets.*
+/platform/ansible/**/vault.*

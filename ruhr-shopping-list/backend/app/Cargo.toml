@@ -1,0 +1,11 @@
+[package]
+name = "ruhr-shopping-app"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+ruhr-shopping-core.workspace = true
+ruhr-shopping-infra.workspace = true
+ruhr-shopping-rest-api.workspace = true
+tokio.workspace = true

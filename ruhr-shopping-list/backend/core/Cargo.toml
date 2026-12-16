@@ -1,0 +1,11 @@
+[package]
+name = "ruhr-shopping-core"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+uuid.workspace = true

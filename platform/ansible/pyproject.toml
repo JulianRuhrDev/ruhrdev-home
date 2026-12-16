@@ -1,0 +1,6 @@
+[project]
+name = "ruhrdev-platform"
+version = "0.1.0"
+requires-python = ">=3.13,<3.14"
+# Enthält u. a. community.docker und community.postgresql.
+dependencies = ["ansible==15.1.0"]

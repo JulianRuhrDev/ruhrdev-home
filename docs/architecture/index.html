@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architekturreview · ruhrdev-home</title>
+<style>
+/* Gruvbox Dark • medium. Bright green marks the key point, not decoration. */
+:root {
+  color-scheme: dark;
+  --bg-hard: #1d2021;
+  --bg: #282828;
+  --bg-soft: #32302f;
+  --surface: #3c3836;
+  --line: #504945;
+  --outline: #665c54;
+  --gray: #928374;
+  --muted: #bdae93;
+  --secondary: #d5c4a1;
+  --text: #ebdbb2;
+  --heading: #fbf1c7;
+  --green: #b8bb26;
+  --green-dark: #98971a;
+  --red: #fb4934;
+  --orange: #fe8019;
+  --yellow: #fabd2f;
+  --aqua: #8ec07c;
+  --blue: #83a598;
+  --purple: #d3869b;
+  --accent: var(--green);
+}
+
+* { box-sizing: border-box }
+:root {
+  font: min(1vw, 1.77777778vh)/1.4 Inter, "Adwaita Sans", "Segoe UI", Arial, sans-serif;
+  --mono: "Adwaita Mono", Consolas, "Liberation Mono", monospace;
+  color: var(--text); background: var(--bg-hard);
+  print-color-adjust: exact; -webkit-print-color-adjust: exact;
+}
+body, h1, h2, h3, p, ul, figure { margin: 0 }
+body { display: grid; place-items: center; min-height: 100vh; font-size: 1.62rem; letter-spacing: -.018em }
+article {
+  width: 100rem; height: 56.25rem; background: var(--bg); padding: 0 4.5rem;
+  display: grid; grid-template-rows: 5rem minmax(0,1fr) 5rem;
+}
+article[hidden] { display: none }
+header, footer, nav, button, .brand, .counter { display: flex; align-items: center; gap: .75rem }
+header, footer { justify-content: space-between; font-size: 1.12rem; color: var(--muted) }
+header { border-bottom: 1px solid var(--line) }
+.brand b { color: var(--heading); font-size: 1.32rem; letter-spacing: -.04em }
+.brand span { padding-left: 1.25rem; border-left: 1px solid var(--outline); margin-left: .5rem }
+.brand svg { width: 2rem; color: var(--accent) }
+footer { position: relative; border-top: 2px solid var(--line); font-family: var(--mono) }
+footer::before { content: ""; height: 3px; position: absolute; top: -2px; left: 0; width: var(--done); background: var(--accent) }
+.counter b, .kicker, em, code, a { color: var(--accent); font-style: normal }
+.counter { gap: .55rem }
+nav { gap: .32rem }
+button { cursor: pointer; font: inherit; background: none; border: 0; padding: .55rem .8rem; color: inherit; border-radius: .4rem }
+button:disabled { opacity: .35; cursor: default }
+button:enabled:hover, button[aria-current] { background: var(--surface); color: var(--heading) }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent) }
+button svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+button[hidden] { display: none }
+section { align-self: stretch; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; padding: 2rem 0 }
+.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem; align-items: center }
+.stack { display: grid; gap: 1.65rem; align-content: center }
+.kicker { font: 600 1.05rem/1.3 var(--mono); text-transform: uppercase; letter-spacing: .12em; display: flex; align-items: center; gap: .78rem }
+.kicker::before { content: ""; width: 2.4rem; height: .16rem; background: currentColor }
+h1, h2, h3, strong { color: var(--heading) }
+h1, h2 { font-weight: 750; letter-spacing: -.058em; line-height: 1.07; text-wrap: balance }
+h1 { font-size: 5.1rem }
+h2 { font-size: 3.55rem }
+h3 { font-size: 2rem; letter-spacing: -.04em; line-height: 1.2 }
+.lead { font-size: 1.86rem; max-width: 35ch; line-height: 1.42 }
+ul { padding-left: 1.25em }
+li + li { margin-top: .6em }
+li::marker { color: var(--accent) }
+.columns { display: flex; margin: 1.75rem 0 }
+.columns > * { flex: 1 1 0; padding: 0 2.5rem; display: grid; align-content: start; gap: 1rem }
+.columns > :first-child { padding-left: 0 }
+.columns > :last-child { padding-right: 0 }
+.columns > * + * { border-left: 1px solid var(--outline) }
+.columns svg { width: 6rem; height: 6rem }
+.note { border-top: 1px solid var(--outline); padding-top: 1.2rem; color: var(--secondary) }
+.visual { display: block; width: 100%; max-height: 30rem; object-fit: contain }
+.split .visual { max-height: 41rem }
+svg text { fill: var(--text); font: 500 23px Inter, "Adwaita Sans", Arial, sans-serif; letter-spacing: -.02em }
+svg .name { fill: var(--heading); font-size: 29px; font-weight: 700 }
+svg .meta { font: 20px var(--mono); fill: var(--muted) }
+svg .focus { fill: var(--accent) }
+svg .box { fill: var(--bg-soft); stroke: var(--outline); stroke-width: 2 }
+svg .key { stroke: var(--accent); fill: var(--surface); stroke-width: 2.5 }
+svg .path { fill: none; stroke: var(--accent); stroke-width: 3 }
+svg .guide { fill: none; stroke: var(--muted); stroke-dasharray: 8 8; stroke-width: 2 }
+dialog {
+  width: min(94vw, 42em); max-height: 86vh; padding: 1.6em; background: var(--bg);
+  color: var(--text); border: 1px solid var(--outline); border-radius: .8em; font-size: clamp(16px,1.35rem,25px);
+}
+dialog::backdrop { background: rgb(0 0 0 / .65) }
+dialog form { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1em }
+dialog button { padding: .5em .7em }
+dialog div button { width: 100%; text-align: left }
+dialog p + p { margin-top: .75em }
+@media print {
+  @page { size: 16in 9in; margin: 0 }
+  :root { font-size: .16in; background: var(--bg) }
+  body, main { display: block }
+  article, article[hidden] { display: grid; break-inside: avoid }
+  article + article { break-before: page }
+  nav, dialog[open] { display: none }
+}
+/* Firefox: 56.25rem bei .16in kann über 9in aufrunden und Leerseiten erzeugen. */
+@media print { article { width: 16in; height: 9in } }
+</style>
+</head>
+<body>
+<template id="frame">
+  <article>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+          <path fill="currentColor" d="M2 9 16 2l14 7-14 7Z"/><path d="m2 16 14 7 14-7M2 23l14 7 14-7"/>
+        </svg>
+        <b>ruhrdev-home</b><span>Architekturreview</span>
+      </div>
+      <nav>
+        <button data-action="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button>
+        <button data-action="details"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg></button>
+        <button data-action="full"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+      </nav>
+    </header>
+    <footer>
+      <div class="counter"><b></b> / <span></span> · <span></span></div>
+      <nav>
+        <button data-action="prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+        <button data-action="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+      </nav>
+    </footer>
+  </article>
+</template>
+<main aria-live="polite">
+<section id="start" data-label="Einstieg" class="split">
+  <div class="stack">
+    <p class="kicker">ruhr-shopping-list</p>
+    <h1>Eine Liste.<br> <em>Viele Clients.</em></h1>
+    <p class="lead">Die Flutter-App funktioniert ab Version 1 auch ohne Netz. Sobald die Verbindung zurückkehrt, synchronisiert sie die Familienliste automatisch.</p>
+    <p class="note"><strong>Rauthy</strong> verwaltet die Konten für alle Apps. Die Einkaufsliste entscheidet, wer mitlesen und abhaken darf.</p>
+  </div>
+  <svg class="visual"
+    viewBox="0 0 660 570"
+    role="img"
+    aria-label="Drei übereinanderliegende Ebenen: Flutter-App in Dart, Rust-API und PostgreSQL"
+  >
+    <defs>
+      <pattern
+        id="dots"
+        width="19"
+        height="19"
+        patternUnits="userSpaceOnUse"
+      >
+        <circle cx="2" cy="2" r="1" fill="var(--outline)" />
+      </pattern>
+      <radialGradient id="fall">
+        <stop offset=".15" stop-color="var(--heading)" />
+        <stop offset="1" stop-color="var(--heading)" stop-opacity="0" />
+      </radialGradient>
+      <mask id="fade">
+        <rect width="660" height="570" fill="url(#fall)" />
+      </mask>
+      <radialGradient id="aura">
+        <stop stop-color="var(--accent)" stop-opacity=".16" />
+        <stop offset="1" stop-color="var(--accent)" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id="face" x2=".8" y2="1">
+        <stop stop-color="var(--heading)" />
+        <stop offset=".65" stop-color="var(--accent)" />
+        <stop offset="1" stop-color="var(--green)" />
+      </linearGradient>
+      <linearGradient id="side">
+        <stop stop-color="var(--green-dark)" />
+        <stop offset=".48" stop-color="var(--green-dark)" />
+        <stop offset=".52" stop-color="var(--outline)" />
+        <stop offset="1" stop-color="var(--surface)" />
+      </linearGradient>
+      <linearGradient id="metal" x2=".9" y2=".8">
+        <stop stop-color="var(--outline)" />
+        <stop offset=".47" stop-color="var(--surface)" />
+        <stop offset="1" stop-color="var(--bg)" />
+      </linearGradient>
+      <linearGradient id="wall">
+        <stop stop-color="var(--bg-soft)" />
+        <stop offset=".48" stop-color="var(--surface)" />
+        <stop offset=".52" stop-color="var(--bg)" />
+        <stop offset="1" stop-color="var(--bg)" />
+      </linearGradient>
+      <path
+        id="plane"
+        d="M-188-10 -19-98 Q0-108 19-98L188-10 Q207 0 188 10L19 98 Q0 108-19 98L-188 10Q-207 0-188-10Z"
+      />
+      <path
+        id="edge"
+        d="M-197.5 0V22Q-198 27-188 32L-19 120Q0 130 19 120L188 32Q198 27 197.5 22V0Z"
+      />
+      <g id="server">
+        <use
+          href="#edge"
+          fill="url(#wall)"
+          stroke="var(--outline)"
+          stroke-width="1.2"
+        />
+        <use
+          href="#plane"
+          fill="url(#metal)"
+          stroke="var(--gray)"
+          stroke-width="1.5"
+        />
+        <use
+          href="#plane"
+          transform="scale(.89)"
+          fill="none"
+          stroke="var(--gray)"
+          stroke-opacity=".52"
+        />
+        <path
+          d="m-157 38 7 3.6m5 2.6 7 3.6m5 2.6 7 3.6"
+          stroke="var(--green)"
+          stroke-width="3.5"
+          stroke-linecap="round"
+        />
+        <path
+          d="m95 70 66-34"
+          stroke="var(--bg-hard)"
+          stroke-width="5"
+          stroke-linecap="round"
+        />
+        <path
+          d="m95 70 28-14.4"
+          stroke="var(--blue)"
+          stroke-width="2.5"
+          stroke-linecap="round"
+        />
+      </g>
+    </defs>
+    <rect
+      width="660"
+      height="570"
+      fill="url(#dots)"
+      opacity=".55"
+      mask="url(#fade)"
+    />
+    <g transform="translate(323 0)">
+      <g fill="none" stroke="var(--outline)" stroke-width="1" opacity=".66">
+        <path
+          d="M-297 372 0 527 297 372M-297 420 0 265 297 420M-297 244 0 89 297 244M-295 153 0 307 295 153"
+          stroke-dasharray="4 6"
+        />
+        <path
+          d="M-254 92v14m-7-7h14m-7 335v14m-7-7h14M252 434v14m-7-7h14"
+          stroke="var(--muted)"
+        />
+      </g>
+      <use href="#plane" y="429" fill="var(--bg-hard)" opacity=".38" />
+      <use href="#server" y="392" />
+      <path
+        d="M-144 380v-94M144 380v-94M0 471V362"
+        stroke="var(--aqua)"
+        stroke-dasharray="5 5"
+        fill="none"
+      />
+      <use href="#server" y="278" />
+      <ellipse cy="196" rx="300" ry="193" fill="url(#aura)" />
+      <path
+        d="M-144 267V166M144 267V166M0 358V248"
+        stroke="var(--green)"
+        stroke-width="1.4"
+        stroke-dasharray="5 5"
+      />
+      <g fill="var(--accent)">
+        <circle cx="-144" cy="267" r="3.6" />
+        <circle cx="144" cy="267" r="3.6" />
+        <circle cy="358" r="3.6" />
+      </g>
+      <g transform="translate(0 164)">
+        <use href="#edge" fill="url(#side)" stroke="var(--green-dark)" />
+        <use
+          href="#plane"
+          fill="url(#face)"
+          stroke="var(--heading)"
+          stroke-width="2"
+        />
+        <use
+          href="#plane"
+          transform="scale(.9)"
+          fill="none"
+          stroke="var(--outline)"
+          opacity=".45"
+        />
+        <g
+          transform="matrix(1.05 .52 -.94 .55 0 0)"
+          fill="none"
+          stroke="var(--bg)"
+          stroke-width="9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="m-47-10 9 48q1 7 9 7h58q8 0 9-7l9-48M-56-10H56M-29-11l19-36m39 36L10-47M-14 8v17M14 8v17"
+          />
+        </g>
+      </g>
+      <g stroke="var(--muted)" stroke-width="1.3" fill="none">
+        <path d="m147 133 43-34h47" />
+        <path d="m-143 319-50 30h-50" />
+        <path d="m146 433 47 30h49" />
+      </g>
+      <circle cx="147" cy="133" r="4" fill="var(--bg)" />
+      <circle fill="var(--green)" cx="-143" cy="319" r="4" />
+      <circle fill="var(--green)" cx="146" cy="433" r="4" />
+      <text class="meta" x="245" y="104">Dart</text>
+      <text class="meta" x="-252" y="354" text-anchor="end">Rust</text>
+      <text class="meta" x="250" y="468">SQL</text>
+    </g>
+  </svg>
+  <template><p>Verbindlicher Stack: Flutter (Dart) für Mobile, Rust mit Axum, Tokio und SQLx für das Backend, Rauthy für OpenID Connect und PostgreSQL für die Datenhaltung. Die Präsentation beschreibt den Entwurf, keine bereits installierten Dienste.</p>
+  <p>Über „Details“ (D) findest du Quellen und Hinweise zur jeweiligen Folie. O öffnet die Übersicht, F das Vollbild.</p>
+  <p><a href="https://docs.flutter.dev/" target="_blank" rel="noopener">Flutter</a> · <a href="https://dart.dev/" target="_blank" rel="noopener">Dart</a> · <a href="https://www.rust-lang.org/" target="_blank" rel="noopener">Rust</a> · <a href="https://sebadob.github.io/rauthy/" target="_blank" rel="noopener">Rauthy</a></p></template>
+</section>
+
+<section id="bewertung" data-label="Bewertung">
+  <p class="kicker">Dein Entwurf</p>
+  <h2>Sieben Aufgaben, <em>zwei eigene Builds</em></h2>
+  <div class="columns">
+    <div><h3>Im Rust-Backend</h3><p><code>core/</code> hält die Regeln. <code>rest-api/</code> übersetzt HTTP-Anfragen. <code>infra/</code> speichert Änderungen.</p><p>Die Module laufen gemeinsam in einem Prozess.</p></div>
+    <div><h3>Auf dem Smartphone</h3><p><code>clients/mobile/</code> enthält die Flutter-App in Dart. Sie liest und schreibt lokal und gleicht Änderungen per REST ab.</p><p>Nach Flutter folgt die TUI mit Rust und Ratatui.</p></div>
+    <div><h3>Auf der Plattform</h3><p>Rauthy übernimmt Anmeldung und Kontopflege. Ein eigenes Auth-Framework entfällt.</p><p>Gemeinsame Dienste und App-Betrieb bleiben getrennt.</p></div>
+  </div>
+  <p class="note"><strong>Die Modulgrenzen bleiben.</strong> Für eine Änderung an der Liste musst du keine drei Serverdienste separat veröffentlichen.</p>
+  <template><p>Die sieben Vorschläge im Monorepo: ruhr-shopping-core → backend/core/, ruhr-shopping-infra → backend/infra/, ruhr-shopping-rest-api → backend/rest-api/, ruhr-shopping-mobile-app → clients/mobile/, ruhr-shopping-tui → später clients/tui/.</p><p>ruhr-shopping-auth teilt sich auf Rauthy, Tokenprüfung im Backend und fachliche Rechte im Core auf. ruhr-shopping-iac wird auf platform/ und deploy/ verteilt.</p></template>
+</section>
+
+<section id="monorepo" data-label="Verzeichnisstruktur" class="split">
+  <div class="stack">
+    <p class="kicker">Monorepo · Startumfang</p>
+    <h2>Wo gehört welcher <em>Code</em> hin?</h2>
+    <p>Ansible konfiguriert den VPS. Docker Compose startet die gemeinsamen Dienste in <code>platform/</code> und das Backend über <code>ruhr-shopping-list/deploy/</code>.</p>
+    <p>Die nächste App liegt neben <code>ruhr-shopping-list/</code> und erhält einen eigenen OIDC-Client.</p>
+    <p class="note">Erst wenn zwei Apps dieselbe stabile Funktion brauchen, lohnt sich <code>libs/</code>.</p>
+  </div>
+  <pre style="font:1.42rem/1.82 var(--mono);margin:0"><strong>ruhrdev-home/</strong>
+├── architecture/
+├── platform/            Compose
+│   └── ansible/         VPS-Konfiguration
+└── <em>ruhr-shopping-list/</em>
+    ├── <strong>backend/</strong>         Rust
+    │   ├── app/         Tokio, Start
+    │   ├── core/        Fachlogik
+    │   ├── rest-api/    Axum
+    │   ├── infra/       SQLx
+    │   └── tests/       Integration
+    ├── <strong>clients/</strong>
+    │   └── mobile/      Flutter, Dart
+    ├── contracts/       openapi.yaml
+    └── deploy/          Compose</pre>
+  <template><p>Kurze Namen reichen, weil der Pfad das Produkt bereits nennt. Verwende ruhr-shopping-* für eindeutige Paketnamen und Container-Images. Nur die app-spezifische Compose-Konfiguration gehört in deploy/. Zugangsdaten und Schlüssel gehören nicht ins Monorepo.</p></template>
+</section>
+
+<section id="backend" data-label="Backend-Module">
+  <p class="kicker">Modularer Monolith · Ports &amp; Adapter</p>
+  <h2>Ein <em>Rust-Backend</em> mit einem gemeinsamen Core</h2>
+  <svg class="visual" viewBox="0 0 1360 334" role="img" aria-label="app startet Tokio. Der Axum-Adapter ruft Anwendungsfälle des Core auf, das SQLx-Repository implementiert dessen Schnittstelle.">
+    <defs><marker id="dep-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path fill="var(--accent)" d="M0 0 7 3.5 0 7Z"/></marker></defs>
+    <g text-anchor="middle">
+      <rect class="guide" x="3" y="6" width="1354" height="320" rx="20"/>
+      <text class="name" x="680" y="57">app/ · Tokio</text><text x="680" y="94">Lädt die Konfiguration, startet die Laufzeit und verbindet die Module.</text>
+      <rect class="box" x="32" y="142" width="300" height="148" rx="12"/><rect class="key" x="510" y="142" width="340" height="148" rx="12"/><rect class="box" x="1028" y="142" width="300" height="148" rx="12"/>
+      <text class="name" x="182" y="186">rest-api/ · Axum</text><text x="182" y="228">Token und Eingabe</text><text x="182" y="260">prüfen, JSON übersetzen</text>
+      <text class="name focus" x="680" y="186">core/ · Rust</text><text x="680" y="228">Mitgliedschaft prüfen,</text><text x="680" y="260">Zielzustand festlegen</text>
+      <text class="name" x="1178" y="186">infra/ · SQLx</text><text x="1178" y="228">PostgreSQL-Zugriff</text><text x="1178" y="260">und Migrationen</text>
+      <path class="path" d="M332 224H504" marker-end="url(#dep-arrow)"/>
+      <path class="path" d="M1028 224H856" marker-end="url(#dep-arrow)"/>
+      <text x="420" y="206">ruft auf</text><text x="939" y="206">implementiert</text>
+      <text class="meta" x="420" y="256">Use Case</text><text class="meta" x="939" y="256">Trait</text>
+    </g>
+  </svg>
+  <p class="note">Die Pfeile zeigen Code-Abhängigkeiten. Der Core definiert die Repository-Schnittstelle und kennt weder Axum noch SQLx.</p>
+  <template><p>Axum übergibt Nutzer-ID, Artikel-ID, stabile Vorgangs-ID, geänderte Felder mit ihren Zielwerten und die erwartete Version an den Anwendungsfall. Nach der Rechteprüfung erkennt das Backend bereits angewendete Vorgänge anhand von Konto und Vorgangs-ID. SQLx speichert die Änderung und den Erfolgsnachweis atomar in PostgreSQL. Eine Wiederholung nach verlorener Antwort löst keine zweite Änderung aus. Ein abgelehnter Versuch (412) verbraucht die ID nicht. Beim Start übergibt app/ die SQLx-Implementierung an den Core. Für schnelle Tests reicht ein Ersatz im Arbeitsspeicher.</p><p><a href="https://docs.rs/axum/latest/axum/" target="_blank" rel="noopener">Axum</a> · <a href="https://tokio.rs/" target="_blank" rel="noopener">Tokio</a> · <a href="https://docs.rs/sqlx/latest/sqlx/" target="_blank" rel="noopener">SQLx</a></p></template>
+</section>
+
+<section id="adapter" data-label="Weitere Adapter" class="split">
+  <div class="stack">
+    <p class="kicker">Möglicher Ausbau</p>
+    <h2>Wann lohnt sich ein <em>weiterer Adapter?</em></h2>
+    <p>Für den Start reicht REST. Server-Sent Events (SSE) melden Änderungen sofort an die App. Sie schreibt weiterhin per REST.</p>
+    <p>GraphQL erlaubt flexible Abfragen. WebSockets lohnen sich bei laufendem Austausch in beide Richtungen.</p>
+    <p class="note">Alle Adapter nutzen dieselben Regeln. <code>SetChecked</code> bleibt im Core.</p>
+  </div>
+  <pre style="font:1.46rem/1.95 var(--mono);margin:0"><strong>backend/</strong>
+├── app/
+├── core/
+│   ├── domain/        Artikel, Liste
+│   ├── application/   SetChecked
+│   └── ports/         Traits
+├── infra/
+├── <em>rest-api/</em>          Axum
+├── sse/               optional
+├── graphql-api/       optional
+└── websocket-api/     optional</pre>
+  <template><p>Der Name rest-api/ statt api/ macht deutlich, wo REST-Routen, HTTP-Fehler, ETags und JSON-Formate liegen. Weitere Adapter erst bei einem konkreten Anwendungsfall anlegen. SSE kann über denselben Axum-Server laufen.</p><p><a href="https://docs.rs/axum/latest/axum/response/sse/index.html" target="_blank" rel="noopener">SSE in Axum</a></p></template>
+</section>
+
+<section id="fachmodell" data-label="Fachmodell">
+  <p class="kicker">Fachmodell · Shopping-Datenbank</p>
+  <h2>Wer darf die <em>Milch</em> abhaken?</h2>
+  <svg class="visual" viewBox="0 0 1360 350" role="img" aria-label="Ein lokales Konto und ein Haushalt sind über Mitgliedschaften verbunden. Jede Liste gehört zu einem Haushalt, jeder Artikel zu einer Liste.">
+    <g text-anchor="middle">
+      <rect class="box" x="4" y="23" width="270" height="130" rx="12"/><text class="name" x="139" y="63">Konto</text><text x="139" y="99">PK · id</text><text x="139" y="133">Eindeutig: iss + sub</text>
+      <rect class="key" x="474" y="23" width="400" height="130" rx="12"/><text class="name focus" x="674" y="63">Mitgliedschaft</text><text x="674" y="99">PK, FK · konto_id</text><text x="674" y="133">PK, FK · haushalt_id</text>
+      <rect class="box" x="1074" y="23" width="280" height="130" rx="12"/><text class="name" x="1214" y="78">Haushalt</text><text x="1214" y="119">PK · id</text>
+      <rect class="box" x="474" y="210" width="400" height="130" rx="12"/><text class="name" x="674" y="250">Liste</text><text x="674" y="286">PK · id</text><text x="674" y="320">FK · haushalt_id</text>
+      <rect class="box" x="4" y="210" width="270" height="130" rx="12"/><text class="name" x="139" y="250">Artikel</text><text x="139" y="286">PK · id</text><text x="139" y="320">FK · liste_id</text>
+      <path class="path" d="M274 100H474M874 100H1074M274 290H474M874 290H1214V153"/>
+      <text x="297" y="84">1</text><text x="432" y="84">0..*</text><text x="916" y="84">0..*</text><text x="1051" y="84">1</text><text x="316" y="274">0..*</text><text x="451" y="274">1</text><text x="916" y="274">0..*</text><text x="1189" y="186">1</text>
+    </g>
+  </svg>
+  <p class="note"><strong>Nur Mitglieder dürfen bearbeiten.</strong> Der Core ermittelt den Haushalt über Artikel und Liste. Eine mitgesendete Haushalts-ID genügt nicht.</p>
+  <template><p>Das Konto ist eine lokale Referenz auf die Rauthy-Identität, kein zweiter Passwortspeicher. Der eindeutige Schlüssel besteht aus Aussteller (iss) und Nutzerkennung (sub). Es gibt keinen Fremdschlüssel in die Rauthy-Datenbank. PK = Primärschlüssel, FK = Fremdschlüssel.</p><p>In core/application/lists/ verwenden AddItem und SetChecked dieselben Regeln. Einladungen und Rollen können später einen eigenen fachlichen Bereich rechtfertigen.</p></template>
+</section>
+
+<section id="rauthy" data-label="Rauthy &amp; Rechte">
+  <p class="kicker">OpenID Connect · Anmeldung und Berechtigungen</p>
+  <h2>Eine <em>Rauthy-Instanz</em>, getrennte Clients</h2>
+  <svg class="visual" viewBox="0 0 1360 350" role="img" aria-label="Flutter und die spätere Web-App melden sich als getrennte OpenID-Connect-Clients bei derselben Rauthy-Instanz an. Die Flutter-App sendet das Access Token an Axum. Der Core prüft die Mitgliedschaft.">
+    <defs><marker id="oidc-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path fill="var(--accent)" d="M0 0 7 3.5 0 7Z"/></marker></defs>
+    <g text-anchor="middle">
+      <rect class="box" x="6" y="8" width="316" height="130" rx="12"/><text class="name" x="164" y="54">Flutter · Dart</text><text class="meta" x="164" y="92">shopping-mobile</text><text x="164" y="121">Public Client</text>
+      <rect class="box" x="6" y="232" width="316" height="106" rx="12"/><text class="name" x="164" y="274">Web-App · später</text><text class="meta" x="164" y="312">shopping-web</text>
+      <rect class="key" x="574" y="168" width="276" height="170" rx="14"/><text class="name focus" x="712" y="213">Rauthy</text><text x="712" y="254">Konten und Login</text><text class="meta" x="712" y="296">OIDC-Provider</text>
+      <rect class="box" x="1032" y="8" width="322" height="130" rx="12"/><text class="name" x="1193" y="59">Axum · REST</text><text x="1193" y="93">Signatur, Issuer, Audience</text><text x="1193" y="121">und Ablauf prüfen</text>
+      <rect class="box" x="1032" y="232" width="322" height="106" rx="12"/><text class="name" x="1193" y="274">Rust · Core</text><text x="1193" y="312">Mitgliedschaft prüfen</text>
+      <path class="path" d="M322 48H1026" marker-end="url(#oidc-arrow)"/>
+      <path class="path" d="M322 108H446V204H568" marker-end="url(#oidc-arrow)"/>
+      <path class="path" d="M322 286H568" marker-end="url(#oidc-arrow)"/>
+      <path class="path" d="M1193 138V226" marker-end="url(#oidc-arrow)"/>
+      <text x="683" y="35">2 · REST mit Access Token</text><text x="569" y="144">1 · Login mit PKCE</text><text x="448" y="273">OIDC-Login</text><text x="1193" y="189" text-anchor="end" dx="-16">3 · Nutzer-ID</text>
+    </g>
+  </svg>
+  <p class="note">Ein Konto für alle Apps. Jede Anwendung erhält eine eigene Client-ID und feste Rücksprungadressen. Die Flutter-App öffnet den Systembrowser und braucht kein Client-Secret.</p>
+  <template><p>Die gemeinsame Rauthy-Instanz übernimmt Benutzerpflege und Single Sign-on, soweit die Anwendungen dieselbe Browsersitzung nutzen. Für jede weitere App oder Clientart eine eigene Registrierung mit passenden Redirect-URIs anlegen.</p><p>Flutter nutzt Authorization Code mit PKCE (S256). Tokens im geschützten Gerätespeicher ablegen. Das Backend akzeptiert nur Access Tokens mit gültiger Signatur, erwartetem Aussteller, passender Audience für die Shopping-API und gültiger Laufzeit. Kein ID Token als API-Nachweis.</p><p>Die API-Audience in Rauthy für die berechtigten Clients konfigurieren und mit der eingesetzten Version testen. Keine fremden API-Tokens akzeptieren. Das Paar iss und sub identifiziert das lokale Konto. Lokale Daten und Outbox bleiben pro Konto getrennt. Bei 401 die Sitzung erneuern oder den Abgleich pausieren. Bei 403 die Änderung nicht erneut senden und entzogene Listen lokal sperren. Jede Synchronisation prüft die aktuellen Rechte.</p>
+  <p><a href="https://sebadob.github.io/rauthy/" target="_blank" rel="noopener">Rauthy</a> · <a href="https://sebadob.github.io/rauthy/work/resource_indicators.html" target="_blank" rel="noopener">API-Audience</a> · <a href="https://www.rfc-editor.org/rfc/rfc8252.html" target="_blank" rel="noopener">RFC 8252 · native Apps</a> · <a href="https://www.rfc-editor.org/rfc/rfc9068.html#section-4" target="_blank" rel="noopener">RFC 9068 · JWT-Prüfung</a></p></template>
+</section>
+
+<section id="sse" data-label="Offline-Synchronisation">
+  <p class="kicker">Flutter · ab Version 1</p>
+  <h2>Ohne Netz einkaufen, <em>automatisch abgleichen</em></h2>
+  <svg class="visual" viewBox="0 0 1360 355" role="img" aria-label="Flutter speichert Artikel und ausstehenden Vorgang in einer lokalen Transaktion. Bei Netz sendet die App die Warteschlange pro Artikel in Reihenfolge. Das Backend prüft Rechte und Vorgangs-ID und bestätigt den neuen Stand.">
+    <defs><marker id="sync-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path fill="var(--accent)" d="M0 0 7 3.5 0 7Z"/></marker></defs>
+    <rect class="guide" x="4" y="6" width="794" height="340" rx="18"/>
+    <text class="meta" x="32" y="48">Smartphone · Vorschlag: SQLite mit Drift</text>
+    <g text-anchor="middle">
+      <rect class="box" x="30" y="103" width="228" height="171" rx="12"/>
+      <text class="name" x="144" y="150">Flutter</text><text x="144" y="198">Milch abhaken</text><text x="144" y="232">Sofort sichtbar</text>
+      <rect class="key" x="430" y="76" width="338" height="231" rx="12"/>
+      <text class="name focus" x="599" y="124">Eine Transaktion</text>
+      <text x="599" y="169">Artikel: Milch ✓</text>
+      <path d="M458 195H740" stroke="var(--outline)" stroke-width="2"/>
+      <text x="599" y="236">Persistente Outbox</text><text class="meta" x="599" y="272">Vorgangs-ID + Zielwert</text>
+      <path class="path" d="M258 170H424" marker-end="url(#sync-arrow)"/><text x="343" y="153">speichern</text>
+      <path class="path" d="M430 228H264" marker-end="url(#sync-arrow)"/><text x="344" y="258">lokal lesen</text>
+      <rect class="box" x="1058" y="77" width="297" height="230" rx="12"/>
+      <text class="name" x="1206" y="124">Rust-Backend</text><text x="1206" y="169">Rechte prüfen</text><text x="1206" y="214">Duplikate erkennen</text><text x="1206" y="259">Einmal speichern</text>
+      <path class="path" d="M768 149H1052" marker-end="url(#sync-arrow)"/>
+      <text x="923" y="126">Bei Netz · REST</text>
+      <path class="path" d="M1058 231H774" marker-end="url(#sync-arrow)"/>
+      <text x="923" y="210">Bestätigung</text><text x="923" y="266">+ aktueller Stand</text>
+    </g>
+  </svg>
+  <p class="note">Nach Netzrückkehr oder Neustart sendet Flutter offene Vorgänge <strong>pro Artikel in Reihenfolge</strong>. Die ID bleibt bei jedem Versuch gleich. Live-Hinweise per SSE sind optional.</p>
+  <template><p>Nach der ersten Anmeldung und dem Laden der Liste kann die App Artikel offline hinzufügen, ändern und entfernen. Sie liest aus der lokalen Datenbank. Artikeländerung und Outbox-Eintrag werden gemeinsam gespeichert oder gemeinsam verworfen. Neue Artikel erhalten schon lokal eine stabile ID, jeder Vorgang zusätzlich seine eigene ID.</p>
+  <p>Der Abgleich startet automatisch bei erreichbarer API, beim App-Start und bei Wiederaufnahme. Hintergrundarbeit läuft, soweit das Betriebssystem sie zulässt. Pro Artikel ist nur der älteste offene Vorgang aktiv. Nach Bestätigung den Serverstand und die Erledigung lokal gemeinsam sichern. Neuere lokale Änderungen bleiben darüber sichtbar.</p>
+  <p>Auch ohne eigene Änderungen fragt die App online regelmäßig den Serverstand ab. Nach einem Verbindungsabbruch lädt sie die Liste einschließlich Löschungen neu. Offene lokale Änderungen nicht überschreiben. Optional meldet der Server nach dem Commit per Server-Sent Events (SSE) Artikel-ID und Version nur an berechtigte Abonnenten. Die App lädt über REST nach.</p>
+  <p><strong>Optionaler Online-Ablauf</strong></p>
+  <svg class="visual" viewBox="0 0 1360 395" role="img" aria-label="Kim öffnet einen Stream. Alex hakt Milch ab. Erst nach dem Commit meldet Axum die Änderung und Kim lädt den Artikel über REST.">
+    <defs><marker id="sse-call" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path fill="var(--accent)" d="M0 0 7 3.5 0 7Z"/></marker><marker id="sse-response" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M1 1 9 5 1 9" fill="none" stroke="var(--text)"/></marker></defs>
+    <g text-anchor="middle">
+      <rect class="box" x="5" y="3" width="290" height="55" rx="9"/><text class="name" x="150" y="40">Alex · Flutter</text>
+      <rect class="key" x="507" y="3" width="346" height="55" rx="9"/><text class="name focus" x="680" y="40">Axum · Tokio</text>
+      <rect class="box" x="1065" y="3" width="290" height="55" rx="9"/><text class="name" x="1210" y="40">Kim · Flutter</text>
+      <path class="guide" d="M150 58V390M680 58V390M1210 58V390"/>
+      <path class="path" d="M1210 109H684" marker-end="url(#sse-call)"/>
+      <path class="path" d="M150 154H676" marker-end="url(#sse-call)"/>
+      <path class="path" d="M680 264H1206" marker-end="url(#sse-call)"/>
+      <path class="path" d="M1210 321H684" marker-end="url(#sse-call)"/>
+      <path class="guide" d="M680 215H154" marker-end="url(#sse-response)"/>
+      <path class="guide" d="M680 378H1206" marker-end="url(#sse-response)"/>
+      <text x="945" y="97">GET /lists/5/events · Stream öffnen</text>
+      <text x="415" y="142">PATCH /items/42 · abhaken</text>
+      <text x="415" y="203">200 OK · Version 8 gespeichert</text>
+      <text class="focus" x="945" y="252">SSE · item.changed · 42, Version 8</text>
+      <text x="945" y="309">GET /items/42</text><text x="945" y="366">Milch ✓ · Version 8</text>
+    </g>
+  </svg>
+  <p><a href="https://docs.flutter.dev/app-architecture/design-patterns/offline-first" target="_blank" rel="noopener">Flutter · Offline-first</a> · <a href="https://drift.simonbinder.eu/dart_api/transactions/" target="_blank" rel="noopener">Drift · Transaktionen</a></p><p><a href="https://html.spec.whatwg.org/multipage/server-sent-events.html" target="_blank" rel="noopener">WHATWG · Server-Sent Events</a> · <a href="https://docs.rs/axum/latest/axum/response/sse/index.html" target="_blank" rel="noopener">Axum · SSE</a></p></template>
+</section>
+
+<section id="konflikte" data-label="Automatische Konfliktlösung">
+  <p class="kicker">Versionsprüfung pro Artikel · 412 bleibt intern</p>
+  <h2>Die App löst Versionskonflikte <em>ohne Rückfrage</em></h2>
+  <svg class="visual" viewBox="0 0 1360 393" role="img" aria-label="Kim setzt die Menge offline auf zwei Liter. Alex hat die Milch inzwischen abgehakt. Nach 412 lädt Flutter Version 8, sendet nur die Menge mit If-Match 8 erneut und erhält Version 9 mit Häkchen und zwei Litern.">
+    <defs><marker id="retry-call" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path fill="var(--accent)" d="M0 0 7 3.5 0 7Z"/></marker><marker id="retry-reply" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M1 1 9 5 1 9" fill="none" stroke="var(--text)"/></marker></defs>
+    <g text-anchor="middle">
+      <rect class="box" x="5" y="5" width="372" height="58" rx="9"/><text class="name" x="191" y="43">Kim · Flutter</text>
+      <rect class="box" x="983" y="5" width="372" height="58" rx="9"/><text class="name" x="1169" y="43">Shopping-API</text>
+      <text class="meta" x="680" y="42">Alex hat „Milch“ bereits abgehakt.</text>
+      <path class="guide" d="M191 63V389M1169 63V389"/>
+      <path class="path" d="M191 115H1163" marker-end="url(#retry-call)"/><text x="680" y="102">PATCH · nur Menge = 2 l · If-Match: "7"</text>
+      <path class="guide" d="M1169 166H196" marker-end="url(#retry-reply)"/><text x="680" y="153">412 · Artikel inzwischen geändert</text>
+      <path class="path" d="M191 217H1163" marker-end="url(#retry-call)"/><text x="680" y="204">GET /items/42</text>
+      <path class="guide" d="M1169 268H196" marker-end="url(#retry-reply)"/><text x="680" y="255">Milch ✓ · 1 l · ETag: "8"</text>
+      <path class="path" d="M191 323H1163" marker-end="url(#retry-call)"/><text class="focus" x="680" y="310">PATCH · nur Menge = 2 l · If-Match: "8" · gleiche Vorgangs-ID</text>
+      <path class="guide" d="M1169 378H196" marker-end="url(#retry-reply)"/><text class="focus" x="680" y="365">200 OK · Milch ✓ · 2 l · ETag: "9"</text>
+    </g>
+  </svg>
+  <p class="note"><strong>Keine Fehlermeldung.</strong> Ist der Zielwert schon erreicht, ist der Vorgang erledigt. Sonst versucht die App es automatisch erneut, nach wenigen Versuchen mit wachsender Pause.</p>
+  <template><p>Die Version gilt pro Artikel. Axum übersetzt ETag und If-Match. SQLx prüft und erhöht die Version atomar. Ein 412 löst intern ein GET aus. Nur noch abweichende, lokal bearbeitete Felder als absolute Zielwerte erneut PATCHen, niemals das vollständige alte Objekt oder einen Umschaltbefehl senden.</p>
+  <p><strong>Regelvorschlag:</strong> Bei demselben Feld gewinnt die zuletzt vom Server angenommene Änderung, nicht die Gerätezeit. Fremde Felder bleiben erhalten. Ist der Artikel inzwischen gelöscht, die Löschung übernehmen und ausstehende Änderungen daran beenden. Kein automatisches Neuanlegen.</p>
+  <p>Wiederholungen bleiben demselben Vorgang zugeordnet. Bei wiederholten Konflikten oder temporärer Nichterreichbarkeit bleibt er dauerhaft vorgemerkt. Den nächsten Versuch verzögert einplanen, ohne andere Artikel zu blockieren. Fehlende Berechtigungen sind keine Versionskonflikte.</p>
+  <p><a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1" target="_blank" rel="noopener">RFC 9110 · If-Match und 412</a></p></template>
+</section>
+
+<section id="clients" data-label="Client-Strategie">
+  <p class="kicker">Schnittstellen · OpenAPI</p>
+  <h2>Ein <em>REST-Vertrag</em> für alle Clients</h2>
+  <svg class="visual" viewBox="0 0 1360 305" role="img" aria-label="Zuerst Flutter, später die TUI mit Rust und Ratatui, CLI, Desktop-GUI und Web-App. Für Web ist Svelte bevorzugt. Alle nutzen dieselbe Axum-REST-API.">
+    <g text-anchor="middle">
+      <rect class="key" x="3" y="6" width="258" height="106" rx="12"/><text class="name focus" x="132" y="53">Flutter · Dart</text><text x="132" y="89">Mobile · zuerst</text>
+      <g class="guide"><rect x="287" y="6" width="244" height="106" rx="12"/><rect x="557" y="6" width="244" height="106" rx="12"/><rect x="827" y="6" width="244" height="106" rx="12"/><rect x="1097" y="6" width="260" height="106" rx="12"/></g>
+      <text class="name" x="409" y="53">TUI</text><text x="409" y="89">Rust + Ratatui</text><text class="name" x="679" y="68">CLI</text><text class="name" x="949" y="68">Desktop-GUI</text><text class="name" x="1227" y="53">Web-App</text><text x="1227" y="89">Svelte bevorzugt</text>
+      <path class="path" d="M132 112V149H1227V112M409 112V149M949 112V149M679 112V212M666 199 679 212 692 199"/>
+      <text class="meta" x="860" y="193">HTTPS / JSON</text>
+      <rect class="box" x="368" y="220" width="622" height="77" rx="12"/><text class="name" x="679" y="269">REST-API · Rust mit Axum</text>
+    </g>
+  </svg>
+  <p class="note">Nach Flutter: <strong>Rust + Ratatui</strong> für die TUI. Für die Web-App ist Svelte mit TypeScript und Vite empfohlen. Alle Clients nutzen <code>contracts/openapi.yaml</code>.</p>
+  <template><p>Die Flutter-App verwaltet lokale Daten und die persistente Outbox. Der REST-Vertrag beschreibt Vorgangs-ID, Zielwerte, ETag, If-Match und die interne 412-Behandlung. Kein Client importiert den Rust-Core oder greift direkt auf PostgreSQL zu. Live-Updates per SSE sind optional. CLI und TUI können später einen API-Client teilen. Für Geräte ohne Browser den Device Flow prüfen.</p><p>Ergänze zunächst optionale Felder und prüfe inkompatible Änderungen in der CI, damit ältere App-Versionen weiter funktionieren.</p><p><a href="https://spec.openapis.org/oas/latest.html" target="_blank" rel="noopener">OpenAPI Specification</a></p></template>
+</section>
+
+<section id="betrieb" data-label="Docker &amp; VPS" class="split">
+  <div class="stack">
+    <p class="kicker">VPS · Ansible &amp; Docker Compose</p>
+    <h2>Eine PostgreSQL-Instanz, <em>zwei Datenbanken</em></h2>
+    <p>Nur der Reverse Proxy veröffentlicht die App-Endpunkte. Er leitet REST und optional SSE an Axum, Anmeldungen an Rauthy.</p>
+    <p>Jeder Dienst hat eine eigene Datenbank und eine eigene Rolle. Das Backend liest keine Rauthy-Tabellen.</p>
+    <p class="note">Adminzugriff separat absichern. Secrets außerhalb von Git halten. SSE ungepuffert weiterleiten.</p>
+  </div>
+  <svg class="visual" viewBox="0 0 650 574" role="img" aria-label="Der Reverse Proxy leitet HTTPS an das Rust-Backend und Rauthy. Das Backend nutzt mit SQLx nur die Datenbank shopping. Rauthy nutzt nur die Datenbank rauthy.">
+    <defs><marker id="ops-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path fill="var(--green)" d="M0 0 7 3.5 0 7Z"/></marker></defs>
+    <g text-anchor="middle">
+      <text class="meta" x="325" y="26">Flutter / Browser · HTTPS :443</text>
+      <rect class="box" x="136" y="79" width="378" height="74" rx="12"/><text class="name" x="325" y="126">Reverse Proxy</text>
+      <path class="path" d="M325 38V74" marker-end="url(#ops-arrow)"/>
+      <path class="path" d="M325 153V185H161V244" marker-end="url(#ops-arrow)"/>
+      <path class="path" d="M325 185H489V244" marker-end="url(#ops-arrow)"/>
+      <path class="path" d="M161 343V443" marker-end="url(#ops-arrow)"/>
+      <path class="path" d="M489 343V443" marker-end="url(#ops-arrow)"/>
+      <text x="249" y="222">REST / SSE</text><text x="541" y="222">OIDC</text>
+      <rect class="key" x="19" y="249" width="284" height="94" rx="12"/><text class="name focus" x="161" y="289">Rust-Backend</text><text x="161" y="321">Axum · Tokio</text>
+      <rect class="box" x="347" y="249" width="284" height="94" rx="12"/><text class="name" x="489" y="289">Rauthy</text><text x="489" y="321">OIDC-Provider</text>
+      <text x="207" y="385">SQLx</text><text x="530" y="385">SQL</text>
+      <rect class="guide" x="3" y="412" width="644" height="157" rx="14"/>
+      <rect class="box" x="19" y="448" width="284" height="61" rx="9"/><rect class="box" x="347" y="448" width="284" height="61" rx="9"/>
+      <text class="name" x="161" y="489">shopping</text><text class="name" x="489" y="489">rauthy</text><text class="meta" x="325" y="548">PostgreSQL · internes Netz</text>
+    </g>
+  </svg>
+  <template><p>Ansible unter <code>platform/ansible/</code> konfiguriert den VPS. Docker Compose betreibt Proxy, Rauthy und PostgreSQL unter <code>platform/</code> und das Rust-Backend unter <code>ruhr-shopping-list/deploy/</code>. OpenTofu kommt erst bei automatischer VPS- oder DNS-Bereitstellung hinzu.</p><p> Die Flutter-App läuft auf dem Smartphone. Keine Datenbankports öffentlich freigeben. Getrennte Datenbankrollen nur für die jeweils eigene Datenbank berechtigen.</p><p>Rauthy für den Produktionsbetrieb mit stabiler öffentlicher HTTPS-Adresse und dafür passend konfiguriertem Issuer betreiben. Versionen festlegen, Updates und Migrationen vorab testen. Für SSE lange Verbindungen zulassen und das Puffern der Antworten am Proxy abschalten.</p><p><a href="https://sebadob.github.io/rauthy/config/config_minimal.html" target="_blank" rel="noopener">Rauthy · Produktionsbetrieb</a> · <a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_buffering" target="_blank" rel="noopener">NGINX · Proxy Buffering</a></p></template>
+</section>
+
+<section id="sicherung" data-label="Sicherung &amp; Wiederherstellung">
+  <p class="kicker">Betrieb · Wiederherstellung nach VPS-Ausfall</p>
+  <h2>Ein Datenbank-Backup <em>allein reicht nicht</em></h2>
+  <div class="columns">
+    <div><h3><em>01</em> Datenbanken</h3><p>Rauthy sichert PostgreSQL nicht selbst. Plane regelmäßige, getrennte Backups für <code>rauthy</code> und <code>shopping</code>.</p><p>Verschlüsselt außerhalb des VPS aufbewahren.</p></div>
+    <div><h3><em>02</em> Schlüssel</h3><p>Sichere Rauthys Konfiguration und den vollständigen Schlüsselsatz separat und zugriffsgeschützt.</p><p>Ältere Backups können frühere Schlüssel benötigen.</p></div>
+    <div><h3><em>03</em> Wiederherstellung</h3><p>Stelle beide Datenbanken, Rollen, Konfiguration und Schlüssel in einer isolierten Umgebung wieder her.</p><p>Teste Login, Listenrechte und einen Schreibzugriff.</p></div>
+  </div>
+  <p class="note"><strong>Erfolgskriterium:</strong> Beide Familienmitglieder können sich mit ihren bestehenden Konten anmelden und die bisherige Liste weiterbearbeiten.</p>
+  <template><p>PostgreSQL z. B. je Datenbank mit pg_dump sichern. Rollen, Berechtigungen und Zugänge separat dokumentieren und wiederherstellbar halten. Die automatische Sicherung anderer Speichervarianten ist kein PostgreSQL-Backup.</p><p>Zum Sicherungsstand gehören Rauthys encryption.keys mit allen benötigten Schlüsselversionen und die aktive Schlüssel-ID encryption.key_active. Diese geschützt und getrennt von den Datenbank-Dumps verwahren. Zusätzlich die für den Wiederanlauf benötigten Secrets und Dienstversionen sichern. Rotation und Löschfristen auf die Aufbewahrung der Backups abstimmen.</p><p><a href="https://sebadob.github.io/rauthy/config/backup.html" target="_blank" rel="noopener">Rauthy · Backups</a> · <a href="https://sebadob.github.io/rauthy/config/encryption.html" target="_blank" rel="noopener">Rauthy · Verschlüsselung</a> · <a href="https://www.postgresql.org/docs/current/backup-dump.html" target="_blank" rel="noopener">PostgreSQL · SQL-Dumps</a></p></template>
+</section>
+
+<section id="qualitaet" data-label="Abnahmetests">
+  <p class="kicker">Abnahmetests · Flutter und Rust</p>
+  <h2>Flugmodus, Neustart, <em>zwei Geräte</em></h2>
+  <div class="columns">
+    <div><h3>Offline speichern</h3><p>Im Flugmodus Milch hinzufügen und die Menge ändern. App neu starten: Beide Änderungen sind lokal erhalten.</p><p>Nach Netzrückkehr steht genau ein Artikel mit der richtigen Menge auf Gerät zwei.</p></div>
+    <div><h3>Konflikt simulieren</h3><p>Alex hakt ab, Kim ändert offline die Menge. Nach 412 bleiben beide Änderungen erhalten, ohne Meldung oder Nachfrage.</p><p>Ist das Ziel schon erreicht, folgt kein weiteres PATCH.</p></div>
+    <div><h3>Grenzfälle prüfen</h3><p>Die Serverantwort geht verloren. Dieselbe Vorgangs-ID darf keine zweite Änderung auslösen.</p><p>Gelöschte Artikel bleiben gelöscht. Entzogene Rechte stoppen den Schreibzugriff.</p></div>
+  </div>
+  <p class="note"><strong>Test ohne SSE:</strong> Alle Geräte erreichen automatisch denselben Stand. Weder ein manueller Abgleich noch eine Konfliktauswahl ist erforderlich.</p>
+  <template><p>Beispielauftrag für den Coding-Agenten: Implementiere SetChecked durchgängig in Flutter, REST-Vertrag und Rust-Backend. Nutze bestehende Regeln. Schreibe zuerst die Tests und zeige den Diff und die tatsächlich ausgeführten Prüfungen.</p>
+  <p>Abbruch zwischen lokaler Änderung und Outbox-Eintrag simulieren: entweder beides oder nichts. Mehrere Vorgänge je Artikel bleiben geordnet, auch nach Neustart. Bei Timeout nach Commit mit gleicher ID wiederholen: keine doppelte Anlage oder zweite Versionserhöhung.</p>
+  <p>412 erzwingen: GET, nur betroffene Felder mit aktuellem If-Match wiederholen. Bei identischem Feld zählt nach dem Regelvorschlag die letzte vom Server akzeptierte Änderung. Bei wiederholtem 412 die Zahl sofortiger Versuche begrenzen und die verzögerte Fortsetzung testen. Ein anderer Artikel synchronisiert weiter.</p>
+  <p>API-Tests: fehlendes oder für eine andere API ausgestelltes Token → 401, fremder Haushalt → 403. Keine Datenänderung. Nach Kontowechsel keine fremden Vorgänge senden. Bei bestätigter Löschung keinen Artikel erneut anlegen.</p></template>
+</section>
+
+<section id="fahrplan" data-label="Umsetzungsplan">
+  <p class="kicker">Erster Meilenstein · offline ab Version 1</p>
+  <h2>Zuerst eine Liste für <em>zwei Personen</em></h2>
+  <div class="columns">
+    <div><h3><em>01</em> Lokal</h3><p>Mit zwei Rauthy-Konten dieselbe Liste laden. In Flutter offline hinzufügen, abhaken und entfernen. Offene Änderungen überstehen einen Neustart.</p></div>
+    <div><h3><em>02</em> Auf dem VPS</h3><p>Automatischen Abgleich und parallele Änderungen testen. HTTPS, Rechte und die Wiederherstellung beider Datenbanken prüfen.</p></div>
+    <div><h3><em>03</em> Nach Bedarf</h3><p>SSE kann Online-Updates beschleunigen. TUI und Web folgen nach Flutter und nutzen denselben REST-Vertrag.</p></div>
+  </div>
+  <p class="note"><strong>Regelvorschlag:</strong> Bei Änderungen am selben Feld gewinnt der zuletzt vom Server angenommene Wert. Ein gelöschter Artikel bleibt gelöscht.</p>
+  <template><p>Offline-Nutzung und automatische Synchronisation gehören zum Startumfang. SQLite mit Drift ist ein Umsetzungsvorschlag. Die lokale Datenbank ersetzt weder den gemeinsamen Serverstand noch die Berechtigungsprüfung beim Synchronisieren.</p></template>
+</section>
+</main>
+<dialog aria-labelledby="modal-heading">
+  <form method="dialog"><strong id="modal-heading"></strong><button>×</button></form>
+  <div></div>
+</dialog>
+<script>
+const de = document.documentElement.lang === 'de';
+const labels = de
+  ? {overview:'Übersicht', details:'Details', full:'Vollbild', prev:'Zurück', next:'Weiter'}
+  : {overview:'Overview', details:'Details', full:'Fullscreen', prev:'Previous', next:'Next'};
+const modal = document.querySelector('dialog');
+modal.querySelector('button').ariaLabel = de ? 'Schließen' : 'Close';
+const slides = [...document.querySelectorAll('main > section')];
+const pad = n => String(n).padStart(2, '0');
+let current = 0;
+const pages = slides.map((slide, i) => {
+  const page = document.querySelector('#frame').content.firstElementChild.cloneNode(true);
+  slide.replaceWith(page);
+  page.querySelector('header').after(slide);
+  page.style.setProperty('--done', 100 * (i+1) / slides.length + '%');
+  const counter = page.querySelector('.counter').children;
+  counter[0].textContent = pad(i+1);
+  counter[1].textContent = pad(slides.length);
+  counter[2].textContent = slide.dataset.label;
+  for (const button of page.querySelectorAll('button')) {
+    const key = button.dataset.action;
+    button.title = button.ariaLabel = labels[key];
+    if (['prev', 'next', 'overview'].includes(key)) button.append(labels[key]);
+    if (key === 'prev') button.disabled = i === 0;
+    if (key === 'next') button.disabled = i === slides.length-1;
+    if (key === 'details' && !slide.querySelector('template')) button.style.visibility = 'hidden';
+    if (key === 'full') button.hidden = !document.fullscreenEnabled;
+    button.onclick = () => act(key);
+  }
+  return page;
+});
+function show(i) {
+  current = Math.max(0, Math.min(i, pages.length - 1));
+  pages.forEach((p, n) => p.hidden = current !== n);
+  const hash = '#' + slides[current].id;
+  if (location.hash !== hash) {
+    try { history.replaceState(null, '', hash) } catch { location.hash = hash }
+  }
+}
+function act(key) {
+  if (key === 'prev') return show(current-1);
+  if (key === 'next') return show(current+1);
+  if (key === 'full') {
+    if (document.fullscreenElement) return document.exitFullscreen();
+    if (document.fullscreenEnabled) document.documentElement.requestFullscreen().catch(() => {});
+    return;
+  }
+  const content = modal.querySelector('div');
+  content.replaceChildren();
+  modal.querySelector('strong').textContent = labels[key];
+  if (key === 'overview') {
+    slides.forEach((slide, i) => {
+      const button = document.createElement('button');
+      const heading = slide.querySelector('h1,h2').cloneNode(true);
+      heading.querySelectorAll('br').forEach(br => br.replaceWith(' '));
+      button.textContent = pad(i+1) + ' · ' + heading.textContent.trim();
+      if (i === current) button.setAttribute('aria-current', 'page');
+      button.onclick = () => { modal.close(); show(i) };
+      content.append(button);
+    });
+  } else {
+    const details = slides[current].querySelector('template');
+    if (!details) return;
+    content.append(details.content.cloneNode(true));
+  }
+  modal.showModal();
+  modal.scrollTop = 0;
+  modal.querySelector('[aria-current]')?.focus();
+}
+function fromHash() { show(slides.findIndex(s => s.id === location.hash.slice(1))) }
+window.addEventListener('hashchange', fromHash);
+fromHash();
+window.addEventListener('keydown', e => {
+  if (modal.open || e.ctrlKey || e.altKey || e.metaKey || (e.key === ' ' && e.target.closest('button, a'))) return;
+  const keys = {ArrowLeft:'prev', PageUp:'prev', ArrowRight:'next', PageDown:'next', ' ':'next', o:'overview', d:'details', f:'full'};
+  if (e.key === 'Home') show(0);
+  else if (e.key === 'End') show(pages.length-1);
+  else if (Object.hasOwn(keys, e.key)) act(keys[e.key]);
+  else return;
+  e.preventDefault();
+});
+let touch;
+window.addEventListener('touchstart', e => { touch = e.touches.length === 1 ? e.touches[0] : null }, {passive:true});
+window.addEventListener('touchend', e => {
+  if (!touch || modal.open) return;
+  const dx = e.changedTouches[0].clientX - touch.clientX;
+  const dy = e.changedTouches[0].clientY - touch.clientY;
+  if (Math.abs(dx) > Math.max(50, Math.abs(dy)*1.6)) show(current - Math.sign(dx));
+  touch = null;
+}, {passive:true});
+</script>
+</body>
+</html>

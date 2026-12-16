@@ -1,0 +1,3 @@
+name: ruhrdev-platform
+# Gemeinsame Dienste: Caddy, Rauthy und eine PostgreSQL-Instanz.
+services: {}

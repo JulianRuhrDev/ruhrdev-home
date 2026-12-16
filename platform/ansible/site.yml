@@ -1,0 +1,10 @@
+---
+- name: Gemeinsame Plattform
+  hosts: vps
+  gather_facts: false
+  roles:
+    - host
+    - postgresql
+    - rauthy
+    - caddy
+    - backups

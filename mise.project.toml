@@ -1,0 +1,16 @@
+# Nur mit der Umgebung aus tools.env verwenden (siehe README).
+[vars]
+android_tools = "24.0"
+
+[tools]
+rust = "1.100.1"
+flutter = "3.50.3"
+java = "temurin-21.0.13.1+2.0.LTS"
+android-sdk = "{{vars.android_tools}}"
+python = "3.13.18"
+uv = "0.13.16"
+docker-compose = "5.8.1"
+
+[env]
+# ADB wird nach den Command-line Tools mit der Android-CLI installiert.
+_.path = ["{{env.MISE_DATA_DIR}}/installs/android-sdk/{{vars.android_tools}}/platform-tools"]
