@@ -12,13 +12,7 @@ fi
 
 mise trust mise.project.toml
 mise install
-
-# Nur rustfmt benötigt Nightly für imports_granularity = "Item".
-fmt_toolchain=nightly-2026-12-15
-mise exec -- rustup toolchain install "$fmt_toolchain" --profile minimal --component rustfmt --no-self-update
-fmt_bin=$(mise exec -- rustup which --toolchain "$fmt_toolchain" rustfmt)
-mkdir -p "$LOCAL/bin"
-ln -sfn "$fmt_bin" "$RUSTFMT"
+mise exec -- rustup component add rustfmt
 
 # Flutter benötigt neben der Android-CLI auch die SDK Command-line Tools.
 mise exec -- android --no-metrics --sdk="$ANDROID_HOME" sdk install \

@@ -7,7 +7,6 @@ hard_tabs = false
 newline_style = "Unix"
 use_small_heuristics = "Max"
 
-imports_granularity = "Item"
 reorder_imports = true
 reorder_modules = true
 use_field_init_shorthand = true

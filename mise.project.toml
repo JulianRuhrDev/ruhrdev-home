@@ -21,7 +21,8 @@ _.path = ["{{env.ANDROID_HOME}}/platform-tools"]
 [tasks."rust:format"]
 description = "Rust-Workspace formatieren"
 dir = "{{config_root}}/ruhr-shopping-list/backend"
-run = "cargo fmt --all"
+# Rustfmt Stable akzeptiert diese Option per CLI, nicht in rustfmt.toml.
+run = "cargo fmt --all -- --config imports_granularity=Item"
 
 [tasks."rust:lint"]
 description = "Rust-Workspace mit Clippy prüfen"

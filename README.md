@@ -80,15 +80,15 @@ Nach `source tools.env` im Repository-Root:
 
 ### Rust-Formatierung
 
+Das Projekt verwendet ausschließlich Rust Stable, auch für `rustfmt`.
 Die [Workspace-Konfiguration](ruhr-shopping-list/backend/rustfmt.toml) setzt
-Rust 2024, 90 Zeichen, vier Leerzeichen, kompakte Umbrüche (`Max`) und einen
-Import pro Zeile (`imports_granularity = "Item"`).
+Rust 2024, 90 Zeichen, vier Leerzeichen und kompakte Umbrüche (`Max`).
 
-Für die Importregel installiert `./setup.sh` eine festgelegte Nightly-Version
-parallel zu Stable. Nur der Formatter wird daraus verwendet: `tools.env` setzt
-`RUSTFMT` für `cargo fmt` und `mise run rust:format` auf `.local/bin/rustfmt`.
-Ohne diese Umgebung ignoriert Stable die Importregel. Builds, Tests und
-Clippy bleiben auf Stable.
+`mise run rust:format` teilt gruppierte Imports in einzelne `use`-Zeilen auf.
+Die festgelegte Stable-Version akzeptiert `--config imports_granularity=Item`
+über die Kommandozeile, aber nicht in `rustfmt.toml`. Die Option ist nicht
+stabilisiert. Bei Rust-Updates die Importaufteilung erneut prüfen.
+Ein einfaches `cargo fmt` behält die vorhandene Gruppierung bei.
 
 Die [`.editorconfig`](.editorconfig) gibt für Rust-Dateien Einrückung, Zeilenlänge,
 UTF-8 und LF-Zeilenenden vor. Neovim unterstützt EditorConfig nativ, in VS Code
