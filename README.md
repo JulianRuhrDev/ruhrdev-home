@@ -44,7 +44,7 @@ Projektkonfiguration `mise.project.toml`. Es installiert keine Systempakete.
    Ansible liegt in `platform/ansible/.venv/`. Gradle wird beim ersten
    Android-Build über den Wrapper geladen.
 4. Falls das systemweite `docker compose` verfügbar ist, validiert das Skript
-   beide Compose-Dateien. Es startet keine Container.
+   die Compose-Dateien. Es startet keine Container.
 
 ### Weitere Befehle nach dem Setup
 
@@ -94,14 +94,26 @@ Nach `source tools.env` im Repository-Root:
 
 ### Lokaler Testendpunkt und Integrationstests
 
-In der Setup-Shell mit einer **lokalen Entwicklungsdatenbank** starten.
-Die Datenbank muss existieren. Die App wendet beim Start die eingebetteten
-SQLx-Migrationen aus `ruhr-shopping-list/backend/infra/migrations/` an.
-Der Testendpunkt hat keine Anmeldung und lauscht nur auf `127.0.0.1:3000`.
+Nach dem Setup im Repository-Root starten. Dafür muss Docker laufen und
+`docker ps` ohne `sudo` funktionieren. Compose muss `up --wait` unterstützen.
 
 ```bash
-DATABASE_URL=postgresql://localhost/shopping mise run rust:run:dev
+./local-dev.sh
+source tools.env  # nur wenn noch nicht in der Setup-Shell
+mise run rust:run:dev
 ```
+
+[`local-dev.sh`](local-dev.sh) startet nur PostgreSQL 18 im Hintergrund und
+wartet, bis die Datenbank `shopping` auf `127.0.0.1:15432` erreichbar ist.
+Die [lokale Compose-Datei](platform/compose.local.yaml) ist vom Deployment
+getrennt. Nach dem Beenden der App mit Strg+C stoppt `./local-dev.sh down`
+den Container. Die Daten bleiben im Docker-Volume erhalten.
+
+Nur `rust:run:dev` verwendet standardmäßig diese Datenbank. Eine bereits
+gesetzte `DATABASE_URL` hat Vorrang, etwa für eine eigene lokale Datenbank.
+Die App wendet beim Start die eingebetteten SQLx-Migrationen aus
+`ruhr-shopping-list/backend/infra/migrations/` an. Der Testendpunkt hat
+keine Anmeldung und lauscht nur auf `127.0.0.1:3000`.
 
 In einer zweiten Shell: `curl http://127.0.0.1:3000/fooditems`.
 Eine neue Datenbank liefert `[]`. Nach
@@ -144,6 +156,7 @@ mise run rust:format -- --check
 (cd ruhr-shopping-list/clients/mobile && mise exec -- flutter analyze --no-pub)
 (cd platform/ansible && mise exec -- uv run --locked ansible-playbook -i inventory/example.yml site.yml --syntax-check)
 docker compose -f platform/compose.yaml config --quiet
+docker compose -f platform/compose.local.yaml config --quiet
 docker compose -f ruhr-shopping-list/deploy/compose.yaml config --quiet
 mise exec -- flutter doctor -v
 ```
@@ -174,4 +187,4 @@ aus. In Dart fehlt `main` noch; `flutter run` ist noch kein Abnahmekriterium.
 ## Nächster Arbeitsschritt
 
 Vor dem ersten Feature die App-IDs und die AppAuth-Rücksprungadresse festlegen.
-Die Ansible-Rollen und Compose-Dienste sind bewusst noch leer.
+Die Ansible-Rollen und Compose-Dateien für das Deployment sind bewusst noch leer.

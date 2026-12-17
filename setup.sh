@@ -29,6 +29,7 @@ mise exec -- uv sync --locked --project platform/ansible
 
 if docker compose version; then
   docker compose -f platform/compose.yaml config --quiet
+  docker compose -f platform/compose.local.yaml config --quiet
   docker compose -f ruhr-shopping-list/deploy/compose.yaml config --quiet
 else
   echo 'Compose-Prüfung übersprungen. Installation: https://wiki.archlinux.org/title/Docker' >&2

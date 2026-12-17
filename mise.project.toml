@@ -40,7 +40,10 @@ run = "cargo clippy --locked --workspace --all-targets"
 [tasks."rust:run:dev"]
 description = "Rust-Backend im Entwicklungsprofil starten"
 dir = "{{config_root}}/ruhr-shopping-list/backend"
-run = "cargo run --locked --bin ruhr-shopping-app"
+run = '''
+export DATABASE_URL="${DATABASE_URL:-postgresql://shopping:local-dev@127.0.0.1:15432/shopping}"
+cargo run --locked --bin ruhr-shopping-app
+'''
 
 [tasks."rust:publish"]
 description = "Rust-Executables im Release-Profil bauen (ohne Upload)"
