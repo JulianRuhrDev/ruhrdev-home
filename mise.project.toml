@@ -18,6 +18,14 @@ checksum = "sha256:9f1f16d70fb7b760920750161a51d2b91f82af6493b04b8c06c6cad938d7b
 [env]
 _.path = ["{{env.ANDROID_HOME}}/platform-tools"]
 
+[tasks.audit]
+description = "Projektabhängigkeiten auf bekannte Sicherheitslücken prüfen"
+dir = "{{config_root}}"
+run = "osv-scanner scan source --recursive ."
+
+[tasks.audit.tools]
+osv-scanner = "2.8.0"
+
 [tasks."rust:format"]
 description = "Rust-Workspace formatieren"
 dir = "{{config_root}}/ruhr-shopping-list/backend"

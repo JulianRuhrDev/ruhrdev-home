@@ -63,6 +63,23 @@ Die folgenden Prüfungen in dieser Shell vom Repository-Root ausführen.
 Danach mit `exit` zurück zur normalen Shell für Git und SSH. Kein `sudo`
 und kein `mise use -g` für die Projektbefehle.
 
+### Abhängigkeiten auf Sicherheitslücken prüfen
+
+```bash
+source tools.env
+mise run audit
+```
+
+mise installiert den fest versionierten [OSV-Scanner](https://google.github.io/osv-scanner/)
+beim ersten Aufruf. Er sucht im Repository rekursiv nach unterstützten Lockfiles,
+überspringt per `.gitignore` ausgeschlossene Verzeichnisse und prüft direkte und
+transitive Abhängigkeiten gegen die OSV-Datenbank. Der Scan braucht Internetzugang
+und ändert keine Lockfiles. Bei Funden endet die Task mit einem Fehlerstatus.
+
+Aktuell erfasst die Task `Cargo.lock` (Rust-Backend), `pubspec.lock` (Flutter)
+und `uv.lock` (Ansible/Python). Native Android-/iOS-Abhängigkeiten ohne
+unterstütztes Lockfile und Container-Images sind nicht Teil dieses Scans.
+
 ### Rust-Tasks
 
 Nach `source tools.env` im Repository-Root:
