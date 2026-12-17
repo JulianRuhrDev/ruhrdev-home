@@ -58,6 +58,25 @@ Installation prüfen. Die Android-CLI installiert die Pakete innerhalb von
 systemweite Gradle-, Dart- oder Ansible-Installation erforderlich. Ansible
 enthält die Collections `community.docker` und `community.postgresql`.
 
+### Rust-Formatierung
+
+Die [Workspace-Konfiguration](ruhr-shopping-list/backend/rustfmt.toml) setzt
+Rust 2024, 90 Zeichen, vier Leerzeichen, kompakte Umbrüche (`Max`) und einen
+Import pro Zeile (`imports_granularity = "Item"`).
+
+Für die Importregel installiert `./setup.sh` eine festgelegte Nightly-Version
+parallel zu Stable. Nur der Formatter wird daraus verwendet: `tools.env` setzt
+`RUSTFMT` für `cargo fmt` und `mise run rust:format` auf `.local/bin/rustfmt`.
+Ohne diese Umgebung ignoriert Stable die Importregel. Builds, Tests und
+Clippy bleiben auf Stable.
+
+Die [`.editorconfig`](.editorconfig) gibt für Rust-Dateien Einrückung, Zeilenlänge,
+UTF-8 und LF-Zeilenenden vor. Neovim unterstützt EditorConfig nativ, in VS Code
+gibt es dafür die Erweiterung **EditorConfig for VS Code**. Die Formatierung beim
+Speichern ist eine persönliche Editor-Einstellung. EditorConfig selbst führt
+`rustfmt` nicht aus. Für die vollständigen Regeln inklusive Importaufteilung
+`mise run rust:format` verwenden.
+
 ### Prüfungen ohne Dienste oder Geräte
 
 ```bash
