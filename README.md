@@ -17,46 +17,66 @@ Alle Rust-Abhängigkeiten stehen in `[workspace.dependencies]` in
 sie mit `workspace = true`. Der Core kennt weder Axum noch SQLx. TUI, Web,
 zusätzliche Adapter und OpenTofu gehören laut Entwurf erst zum Ausbau.
 
-## Weiterarbeiten auf diesem Rechner
+## Einrichtung und Wiederherstellung
 
-Im Repository-Root eine **separate Bash** öffnen. `tools.env` setzt unter anderem
-`HOME` für diese Shell um. So landen mise-Installationen, Vertrauensstatus,
-SDKs und Caches unter `.local/` statt im Benutzerprofil. Die Ansible-Umgebung
-liegt unter `platform/ansible/.venv/`. Git außerhalb dieser Shell verwenden.
+Im Repository-Root ausführen, auch nach einem frischen Checkout oder wenn
+`.local/` gelöscht wurde:
+
+```bash
+./setup.sh
+```
+
+Voraussetzungen auf CachyOS/Arch Linux x86_64: [mise](https://mise.jdx.dev/getting-started.html),
+Git, ein C-Linker, curl und unzip. Vor dem Download die
+[Android-SDK-Bedingungen](https://developer.android.com/studio/terms) prüfen.
+Für die Installation und die Caches mehrere GiB freien Speicher einplanen.
+
+Das Skript lädt `tools.env` nur für den eigenen Prozess und vertraut der
+Projektkonfiguration `mise.project.toml`. Es installiert keine Systempakete.
+
+1. mise installiert Rust, Flutter mit Dart, JDK 21, Python, uv und die
+   [Android-CLI](https://mise-versions.jdx.dev/tools/android-cli). Damit auch
+   mise 2026.5 ohne den neuen Kurznamen funktioniert, ist das Registry-Backend
+   `http:android-cli` mit Google-URL und SHA-256-Prüfsumme direkt eingetragen.
+2. Die CLI richtet unter `.local/android-sdk/` die Command-line Tools für
+   Flutter, Platform-Tools (ADB), Plattform 36, Build-Tools und NDK ein.
+3. Cargo, Flutter und uv laden die Abhängigkeiten anhand der Lockfiles.
+   Ansible liegt in `platform/ansible/.venv/`. Gradle wird beim ersten
+   Android-Build über den Wrapper geladen.
+4. Falls das systemweite `docker compose` verfügbar ist, validiert das Skript
+   beide Compose-Dateien. Es startet keine Container.
+
+### Weitere Befehle nach dem Setup
+
+Eine separate Bash im Repository-Root öffnen. `tools.env` setzt unter anderem
+`HOME` um, damit Installationen, Vertrauensstatus und Caches lokal bleiben.
 
 ```bash
 bash --noprofile --norc
 source tools.env
-mkdir -p "$HOME" "$TMPDIR"
-mise trust mise.project.toml
 mise ls
+mise exec -- android --no-metrics sdk list
+mise exec -- adb version
 ```
 
-Die Versionen stehen bewusst in `mise.project.toml`, damit ein global aktives
-mise beim Betreten des Verzeichnisses keine Installation auslöst. Alle folgenden
-Projektbefehle **in dieser Shell vom Repository-Root aus** ausführen. Zum Schluss
-mit `exit` verlassen. Kein `mise use -g` und kein `sudo` für die Projektbefehle.
+Die folgenden Prüfungen in dieser Shell vom Repository-Root ausführen.
+Danach mit `exit` zurück zur normalen Shell für Git und SSH. Kein `sudo`
+und kein `mise use -g` für die Projektbefehle.
 
-### Nur bei frischem Checkout oder fehlenden Abhängigkeiten
+### Rust-Tasks
 
-Voraussetzungen: [mise](https://mise.jdx.dev/getting-started.html), Git, ein
-C-Linker, curl und unzip. Auf diesem Rechner vorhanden. Für eine neue Installation
-auf Arch/CachyOS bei Bedarf selbst `sudo pacman -Syu --needed mise git base-devel curl unzip`
-ausführen. Das lokale Setup benötigt mehrere GiB Speicherplatz.
+Nach `source tools.env` im Repository-Root:
 
-```bash
-mise install
-mise exec -- android --no-metrics sdk install platform-tools platforms/android-36 build-tools/36.0.0 ndk/28.2.13676358
-mise exec -- cargo fetch --locked --manifest-path ruhr-shopping-list/backend/Cargo.toml
-(cd ruhr-shopping-list/clients/mobile && mise exec -- flutter pub get --enforce-lockfile)
-mise exec -- uv sync --locked --project platform/ansible
-```
+| Befehl | Funktion |
+| --- | --- |
+| `mise run rust:format` | Formatiert den gesamten Rust-Workspace. |
+| `mise run rust:lint` | Prüft Bibliotheken und Testziele mit Clippy. |
+| `mise run rust:run:dev` | Startet `ruhr-shopping-app` im Entwicklungsprofil. |
+| `mise run rust:publish` | Baut Release-Executables lokal in `ruhr-shopping-list/backend/target/release/`, ohne Upload oder Deployment. |
+| `mise run rust:test` | Führt die Tests des Rust-Workspace aus. |
 
-Die [Android-SDK-Bedingungen](https://developer.android.com/studio/terms) vor der
-Installation prüfen. Die Android-CLI installiert die Pakete innerhalb von
-`ANDROID_HOME` aus mise. Gradle läuft über den Flutter-Wrapper; keine separate
-systemweite Gradle-, Dart- oder Ansible-Installation erforderlich. Ansible
-enthält die Collections `community.docker` und `community.postgresql`.
+`rust:run:dev` und `rust:publish` benötigen noch eine `main`-Funktion in
+`ruhr-shopping-list/backend/app/src/main.rs` und schlagen bis dahin fehl.
 
 ### Rust-Formatierung
 
@@ -80,15 +100,15 @@ Speichern ist eine persönliche Editor-Einstellung. EditorConfig selbst führt
 ### Prüfungen ohne Dienste oder Geräte
 
 ```bash
-(cd ruhr-shopping-list/backend && mise exec -- cargo fmt --all -- --check && mise exec -- cargo check --locked --workspace --tests)
+mise run rust:format -- --check
+(cd ruhr-shopping-list/backend && mise exec -- cargo check --locked --workspace --tests)
 (cd ruhr-shopping-list/clients/mobile && mise exec -- flutter analyze --no-pub)
 (cd platform/ansible && mise exec -- uv run --locked ansible-playbook -i inventory/example.yml site.yml --syntax-check)
-mise exec -- docker-cli-plugin-docker-compose -f platform/compose.yaml config --quiet
-mise exec -- docker-cli-plugin-docker-compose -f ruhr-shopping-list/deploy/compose.yaml config --quiet
+docker compose -f platform/compose.yaml config --quiet
+docker compose -f ruhr-shopping-list/deploy/compose.yaml config --quiet
 mise exec -- flutter doctor -v
 ```
 
-Das Compose-Binary heißt im installierten mise-Paket `docker-cli-plugin-docker-compose`.
 Die Konfigurationsprüfung benötigt keinen Docker-Daemon. `cargo check --tests`
 prüft die vier Pakete mit dem Rust-Test-Harness, führt aber keine fachlichen Tests
 aus. Die regulären Einstiegspunkte `main` in Rust und Dart fehlen absichtlich;
@@ -96,24 +116,12 @@ aus. Die regulären Einstiegspunkte `main` in Rust und Dart fehlen absichtlich;
 
 ## Systemcheck und offene Punkte
 
-- **CachyOS/Arch x86_64:** Rust, Flutter/Dart, JDK 21, Android SDK 36, NDK,
-  ADB, Gradle, Python, uv, Ansible und Compose sind projektlokal verfügbar.
-  Flutter bestätigt die Android-Toolchain. Die Gradle-Abhängigkeiten für
-  `debugRuntimeClasspath` wurden aufgelöst. Es wurde keine APK gebaut.
-- **Docker Engine fehlt.** Nur für lokalen Containerbetrieb oder auf dem Zielhost
-  erforderlich. [ArchWiki](https://wiki.archlinux.org/title/Docker) ·
-  [Docker Engine](https://docs.docker.com/engine/install/). Bei Bedarf **außerhalb**
-  der Setup-Shell auf CachyOS/Arch selbst ausführen:
-
-  ```bash
-  sudo pacman -Syu --needed docker docker-compose
-  sudo systemctl enable --now docker.service
-  sudo docker info
-  sudo docker compose version
-  ```
-
-  PostgreSQL, Rauthy und Caddy sollen später als Container laufen, nicht als
-  lokale Systempakete. Noch keine Images, Volumes, Zugangsdaten oder VPS-Verbindungen.
+- **Docker und Compose** sind auf dem Entwicklungsrechner systemweit installiert,
+  nicht über mise. Auf einem neuen CachyOS-/Arch-System bei Bedarf selbst
+  `sudo pacman -Syu --needed docker docker-compose` ausführen. Für lokalen
+  Containerbetrieb zusätzlich `sudo systemctl enable --now docker.service`.
+  Siehe [ArchWiki](https://wiki.archlinux.org/title/Docker).
+  PostgreSQL, Rauthy und Caddy sollen später als Container laufen.
 - **Kein Android-Testgerät verbunden, kein Emulator eingerichtet.** Ein Handy mit
   [USB-Debugging](https://developer.android.com/studio/run/device) genügt.
   In der Setup-Shell mit `mise exec -- adb devices` prüfen. Alternativ einen

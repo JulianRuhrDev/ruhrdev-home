@@ -1,16 +1,45 @@
 # Nur mit der Umgebung aus tools.env verwenden (siehe README).
-[vars]
-android_tools = "24.0"
-
 [tools]
 rust = "1.100.1"
 flutter = "3.50.3"
 java = "temurin-21.0.13.1+2.0.LTS"
-android-sdk = "{{vars.android_tools}}"
 python = "3.13.18"
 uv = "0.13.16"
-docker-compose = "5.8.1"
+
+# Backend des Registry-Eintrags android-cli, auch mit mise 2026.5 nutzbar.
+[tools."http:android-cli"]
+version = "1.1.17205650"
+bin = "android"
+
+[tools."http:android-cli".platforms.linux-x64]
+url = "https://dl.google.com/android/cli/{{version}}/linux_x86_64/android"
+checksum = "sha256:9f1f16d70fb7b760920750161a51d2b91f82af6493b04b8c06c6cad938d7bd3d"
 
 [env]
-# ADB wird nach den Command-line Tools mit der Android-CLI installiert.
-_.path = ["{{env.MISE_DATA_DIR}}/installs/android-sdk/{{vars.android_tools}}/platform-tools"]
+_.path = ["{{env.ANDROID_HOME}}/platform-tools"]
+
+[tasks."rust:format"]
+description = "Rust-Workspace formatieren"
+dir = "{{config_root}}/ruhr-shopping-list/backend"
+run = "cargo fmt --all"
+
+[tasks."rust:lint"]
+description = "Rust-Workspace mit Clippy prüfen"
+dir = "{{config_root}}/ruhr-shopping-list/backend"
+# App vorerst nur als Test-Harness prüfen, solange main fehlt.
+run = "cargo clippy --locked --workspace --lib --tests"
+
+[tasks."rust:run:dev"]
+description = "Rust-Backend im Entwicklungsprofil starten"
+dir = "{{config_root}}/ruhr-shopping-list/backend"
+run = "cargo run --locked --bin ruhr-shopping-app"
+
+[tasks."rust:publish"]
+description = "Rust-Executables im Release-Profil bauen (ohne Upload)"
+dir = "{{config_root}}/ruhr-shopping-list/backend"
+run = "cargo build --locked --release --workspace --bins"
+
+[tasks."rust:test"]
+description = "Tests des Rust-Workspace ausführen"
+dir = "{{config_root}}/ruhr-shopping-list/backend"
+run = "cargo test --locked --workspace"

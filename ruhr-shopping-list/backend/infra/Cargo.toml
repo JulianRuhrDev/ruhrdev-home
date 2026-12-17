@@ -8,3 +8,8 @@ publish.workspace = true
 ruhr-shopping-core.workspace = true
 sqlx.workspace = true
 uuid.workspace = true
+
+[dev-dependencies]
+testcontainers.workspace = true
+testcontainers-modules.workspace = true
+tokio.workspace = true
