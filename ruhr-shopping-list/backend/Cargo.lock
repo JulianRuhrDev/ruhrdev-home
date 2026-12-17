@@ -1917,10 +1917,13 @@ dependencies = [
 name = "ruhr-shopping-app"
 version = "0.1.0"
 dependencies = [
- "ruhr-shopping-core",
+ "axum",
  "ruhr-shopping-infra",
  "ruhr-shopping-rest-api",
+ "serde_json",
+ "sqlx",
  "tokio",
+ "tower",
 ]
 
 [[package]]
@@ -2423,6 +2426,7 @@ dependencies = [
  "sqlx-postgres",
  "sqlx-sqlite",
  "syn 2.0.119",
+ "thiserror",
  "tokio",
  "url",
 ]

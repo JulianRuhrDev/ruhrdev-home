@@ -2,4 +2,27 @@ openapi: 3.1.0
 info:
   title: Ruhr Shopping List
   version: 0.1.0
-paths: {}
+paths:
+  /fooditems:
+    get:
+      operationId: listFoodItems
+      summary: Alle Lebensmittel nach Namen sortiert abrufen
+      responses:
+        "200":
+          description: Gespeicherte Lebensmittel oder ein leeres Array
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FoodItem"
+        "500":
+          description: Lebensmittel konnten nicht geladen werden
+components:
+  schemas:
+    FoodItem:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string

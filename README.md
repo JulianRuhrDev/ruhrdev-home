@@ -1,15 +1,15 @@
 # ruhrdev-home
 
-Stand: **Projektgerüst ohne Anwendungslogik**. Maßgeblich sind die
+Stand: **Lokaler Testendpunkt `GET /fooditems` mit PostgreSQL**. Maßgeblich sind die
 [Architektur](docs/architecture/index.html) und der [Tech-Stack](docs/techstack/index.html).
 `architecture/` verweist auf `docs/architecture/`, damit es nur eine Quelle gibt.
 
 | Pfad | Inhalt |
 | --- | --- |
 | `platform/` | [Ansible-Rollen und Compose](platform/README.md) für die gemeinsame Plattform |
-| `ruhr-shopping-list/backend/` | Cargo-Workspace: `app` (Binary), `core`, `rest-api`, `infra` (Bibliotheken), `tests/` für spätere Integrationstests |
+| `ruhr-shopping-list/backend/` | Cargo-Workspace: `app` (Binary), `core`, `rest-api`, `infra` (Bibliotheken), `tests/` für Integrationstests |
 | `ruhr-shopping-list/clients/mobile/` | [Flutter-Projekt](ruhr-shopping-list/clients/mobile/README.md) für Android und iOS ohne Beispiel-App |
-| `ruhr-shopping-list/contracts/openapi.yaml` | OpenAPI 3.1 ohne Endpunkte |
+| `ruhr-shopping-list/contracts/openapi.yaml` | OpenAPI 3.1 für `GET /fooditems` |
 | `ruhr-shopping-list/deploy/` | Eigenes leeres Compose-Projekt für das Backend |
 
 Alle Rust-Abhängigkeiten stehen in `[workspace.dependencies]` in
@@ -87,13 +87,35 @@ Nach `source tools.env` im Repository-Root:
 | Befehl | Funktion |
 | --- | --- |
 | `mise run rust:format` | Formatiert den gesamten Rust-Workspace. |
-| `mise run rust:lint` | Prüft Bibliotheken und Testziele mit Clippy. |
+| `mise run rust:lint` | Prüft alle Rust-Ziele mit Clippy. |
 | `mise run rust:run:dev` | Startet `ruhr-shopping-app` im Entwicklungsprofil. |
 | `mise run rust:publish` | Baut Release-Executables lokal in `ruhr-shopping-list/backend/target/release/`, ohne Upload oder Deployment. |
-| `mise run rust:test` | Führt die Tests des Rust-Workspace aus. |
+| `mise run rust:test` | Führt die Workspace-Tests mit PostgreSQL aus (siehe unten). |
 
-`rust:run:dev` und `rust:publish` benötigen noch eine `main`-Funktion in
-`ruhr-shopping-list/backend/app/src/main.rs` und schlagen bis dahin fehl.
+### Lokaler Testendpunkt und Integrationstests
+
+In der Setup-Shell mit einer **lokalen Entwicklungsdatenbank** starten.
+Die Datenbank muss existieren. Die App wendet beim Start die eingebetteten
+SQLx-Migrationen aus `ruhr-shopping-list/backend/infra/migrations/` an.
+Der Testendpunkt hat keine Anmeldung und lauscht nur auf `127.0.0.1:3000`.
+
+```bash
+DATABASE_URL=postgresql://localhost/shopping mise run rust:run:dev
+```
+
+In einer zweiten Shell: `curl http://127.0.0.1:3000/fooditems`.
+Eine neue Datenbank liefert `[]`. Nach
+`INSERT INTO food_items (name) VALUES ('Milch'), ('Brot');` lautet die
+Antwort `[{"name":"Brot"},{"name":"Milch"}]`.
+
+Für die Tests eine **separate lokale Testinstanz** verwenden. Die Rolle muss
+Datenbanken anlegen dürfen (`CREATEDB`) und in der angegebenen Datenbank
+ein Schema erstellen können. SQLx legt pro Test eine eigene Datenbank an,
+wendet dieselben Migrationen an und löscht die Testdatenbank bei Erfolg.
+
+```bash
+DATABASE_URL=postgresql://localhost/postgres mise run rust:test
+```
 
 ### Rust-Formatierung
 
@@ -128,8 +150,7 @@ mise exec -- flutter doctor -v
 
 Die Konfigurationsprüfung benötigt keinen Docker-Daemon. `cargo check --tests`
 prüft die vier Pakete mit dem Rust-Test-Harness, führt aber keine fachlichen Tests
-aus. Die regulären Einstiegspunkte `main` in Rust und Dart fehlen absichtlich;
-`cargo build` und `flutter run` sind noch keine Abnahmekriterien.
+aus. In Dart fehlt `main` noch; `flutter run` ist noch kein Abnahmekriterium.
 
 ## Systemcheck und offene Punkte
 
@@ -153,6 +174,4 @@ aus. Die regulären Einstiegspunkte `main` in Rust und Dart fehlen absichtlich;
 ## Nächster Arbeitsschritt
 
 Vor dem ersten Feature die App-IDs und die AppAuth-Rücksprungadresse festlegen.
-Danach den ersten REST-Vertrag mit Tests planen. `backend/tests/` ist bislang nur
-reserviert; Integrationstests später einem Paket über `[[test]]` zuordnen.
-Die Ansible-Rollen, Compose-Dienste und Migrationen sind bewusst noch leer.
+Die Ansible-Rollen und Compose-Dienste sind bewusst noch leer.

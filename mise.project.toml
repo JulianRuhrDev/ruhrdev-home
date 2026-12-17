@@ -35,8 +35,7 @@ run = "cargo fmt --all -- --config imports_granularity=Item"
 [tasks."rust:lint"]
 description = "Rust-Workspace mit Clippy prüfen"
 dir = "{{config_root}}/ruhr-shopping-list/backend"
-# App vorerst nur als Test-Harness prüfen, solange main fehlt.
-run = "cargo clippy --locked --workspace --lib --tests"
+run = "cargo clippy --locked --workspace --all-targets"
 
 [tasks."rust:run:dev"]
 description = "Rust-Backend im Entwicklungsprofil starten"

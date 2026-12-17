@@ -14,10 +14,12 @@ ruhr-shopping-rest-api = { path = "rest-api" }
 
 axum = "0.8"
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 sqlx = { version = "0.9", default-features = false, features = [
-    "runtime-tokio", "tls-rustls-ring-webpki", "postgres", "migrate", "uuid",
+    "runtime-tokio", "tls-rustls-ring-webpki", "postgres", "migrate", "macros", "uuid",
 ] }
 testcontainers = "0.29"
 testcontainers-modules = { version = "0.16", features = ["postgres"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal"] }
+tower = { version = "0.5", features = ["util"] }
 uuid = { version = "1", features = ["v4", "serde"] }
