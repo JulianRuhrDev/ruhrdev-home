@@ -13,7 +13,6 @@ ruhr-shopping-infra = { path = "infra" }
 ruhr-shopping-rest-api = { path = "rest-api" }
 
 axum = "0.8"
-jsonwebtoken = { version = "12", features = ["rust_crypto"] }
 serde = { version = "1", features = ["derive"] }
 sqlx = { version = "0.9", default-features = false, features = [
     "runtime-tokio", "tls-rustls-ring-webpki", "postgres", "migrate", "uuid",

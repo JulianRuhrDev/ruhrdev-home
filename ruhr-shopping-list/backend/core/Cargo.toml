@@ -6,6 +6,3 @@ publish.workspace = true
 
 [lib]
 path = "lib.rs"
-
-[dependencies]
-uuid.workspace = true

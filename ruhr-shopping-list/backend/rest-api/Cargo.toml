@@ -7,6 +7,4 @@ publish.workspace = true
 [dependencies]
 ruhr-shopping-core.workspace = true
 axum.workspace = true
-jsonwebtoken.workspace = true
 serde.workspace = true
-uuid.workspace = true
